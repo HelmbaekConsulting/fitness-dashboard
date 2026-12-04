@@ -11,7 +11,7 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
-from . import db
+from . import db, names
 
 LB = 0.45359237
 MAX_UPLOAD = 50 * 1024 * 1024
@@ -125,9 +125,11 @@ def import_strength(rows, headers, fname, factor=None):
                 counter[(day, ex)] += 1
                 out.append((day, ex, counter[(day, ex)], float(w) * factor, int(reps)))
     with db.tx() as con:
+        # Hevy and Strong name lifts differently from Jefit: store them under the name the history already uses (names.py).
+        resolve = names.resolver(con)
         for day, ex, n, w, reps in out:
             con.execute("INSERT OR REPLACE INTO sets (day, exercise, set_no, weight_kg, reps, source_file, source) VALUES (?,?,?,?,?,?,'csv')",
-                        (day, ex, n, round(w, 2), reps, fname))
+                        (day, resolve(ex), n, round(w, 2), reps, fname))
     return len(out)
 
 

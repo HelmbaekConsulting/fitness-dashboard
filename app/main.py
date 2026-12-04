@@ -16,11 +16,11 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import (activity, db, figure, garmin, icons, imports, insights, jobs, movement, muscles, performance, sleep, today, users,
-               withings)
+from . import (activity, db, figure, garmin, hevy, icons, imports, insights, jobs, movement, muscles, performance, sleep, today,
+               users, withings)
 from . import queries as q
-from .config import (CF_ACCESS_AUD, CF_ACCESS_TEAM, DASHBOARD_PASSWORD, IMPORT_DIR, OWNER_EMAIL, PUBLIC_URL, SYNC_TIME,
-                     WITHINGS_REDIRECT_URI)
+from .config import (CF_ACCESS_AUD, CF_ACCESS_TEAM, DASHBOARD_PASSWORD, HEVY_EVERY, IMPORT_DIR, OWNER_EMAIL, PUBLIC_URL,
+                     SYNC_TIME, WITHINGS_REDIRECT_URI)
 
 BASE = Path(__file__).parent
 templates = Jinja2Templates(directory=BASE / 'templates')
@@ -315,7 +315,7 @@ def muscles_page(request: Request):
     return render(request, 'muscles', {'_range': (rng, start, end), 'title': 'Muscles', 'tiles': tiles, 'charts': charts,
                                        'panels': [panel], 'muscle_rows': rows, 'unmapped': unmapped,
                                        'toggle': toggle(request, 'mode', [('volume', 'Sets per week'), ('recency', 'Last trained')], mode),
-                                       'source': 'Jefit export; muscles per exercise from the exercise name'})
+                                       'source': 'Jefit and Hevy; muscles per exercise from the exercise name'})
 
 
 @app.get('/progress', response_class=HTMLResponse)
@@ -338,7 +338,7 @@ def progress(request: Request):
                   '14-day averages.', span=(start, end))]})
     return render(request, 'progress', {'_range': (rng, start, end), 'title': 'Training vs body', 'panels': panels, 'pairs': pairs,
                                         'charts': [c for p in pairs for c in p['charts']], 'frames': frames,
-                                        'source': 'Jefit export and Withings Body Scan. Segment edges are approximate: shoulders and '
+                                        'source': 'Jefit, Hevy and Withings Body Scan. Segment edges are approximate: shoulders and '
                                                   'back count as trunk, glutes as legs. Bioimpedance segments vary from scan to scan, '
                                                   'so look at months, not single weeks'})
 
@@ -390,7 +390,7 @@ def training(request: Request):
                                         'calendar': cal, 'calendar_active': active, 'calendar_from': cal_start.isoformat(),
                                         'activity_rows': shown[:150], 'activity_count': len(shown), 'activity_mix': mix,
                                         'type_chips': type_chips, 'type_filter': kind,
-                                        'source': 'Garmin Connect; Jefit sessions without a watch recording'})
+                                        'source': 'Garmin Connect; Jefit and Hevy sessions without a watch recording'})
 
 
 @app.get('/recovery', response_class=HTMLResponse)
@@ -557,7 +557,7 @@ def strength(request: Request):
     ]
     return render(request, 'strength', {'_range': (rng, start, end), 'title': 'Strength', 'tiles': tiles, 'charts': charts,
                                         'lifts': names, 'picked': picked, 'summary': summary, 'workouts': ws[:40], 'records': recs,
-                                        'source': 'Jefit export; calories and heart rate from Garmin where the watch recorded the session'})
+                                        'source': 'Jefit and Hevy; calories and heart rate from Garmin where the watch recorded the session'})
 
 
 def back(msg, path='/setup'):
@@ -572,6 +572,8 @@ def setup(request: Request):
         '_range': parse_range(request), 'title': 'Setup', 'last': last, 'recent': recent, 'counts': counts, 'imports': imports,
         'garmin_ready': garmin.has_key(), 'garmin_saved': bool(db.kv_get('garmin_api_key')),
         'withings_configured': withings.configured(), 'withings_connected': withings.connected(),
+        'hevy_ready': hevy.has_key(), 'hevy_saved': bool(db.kv_get('hevy_api_key')), 'hevy': hevy.summary(),
+        'hevy_checked': db.kv_get('hevy_checked'), 'hevy_every': HEVY_EVERY, 'hevy_names': hevy.exercise_names(),
         'running': jobs.is_running(user), 'import_dir': str(IMPORT_DIR), 'sync_time': SYNC_TIME,
         'withings_fields': q.withings_fields(), 'msg': request.query_params.get('msg', '')}, 'setup.html')
 
@@ -603,6 +605,39 @@ def garmin_key(request: Request, key: str = Form('')):
 def garmin_key_remove():
     db.kv_del('garmin_api_key')
     return back('Garmin key removed.' + (' The one in .env is used again.' if garmin.has_key() else ''))
+
+
+@app.post('/hevy/key')
+def hevy_key(request: Request, key: str = Form('')):
+    key = key.strip()
+    if not key:
+        return back('Paste the key from Hevy first.')
+    try:
+        accepted = hevy.check_key(key)
+    except requests.RequestException:
+        return back('Hevy couldn’t be reached. Try again in a minute.')
+    if not accepted:
+        return back('Hevy didn’t accept that key. Check that it was copied whole and that Hevy Pro is active.')
+    db.kv_set('hevy_api_key', key)
+    db.kv_del('hevy_since')  # a new account may have other workouts: read them all again
+    jobs.start_in_background(request.state.user)
+    return back('Hevy key saved. The first sync has started.')
+
+
+@app.post('/hevy/key/remove')
+def hevy_key_remove():
+    db.kv_del('hevy_api_key')
+    return back('Hevy key removed. Workouts already fetched stay.' + (' The key in .env is used again.' if hevy.has_key() else ''))
+
+
+@app.post('/hevy/names')
+async def hevy_names(request: Request):
+    """The exercise-name choices from Setup: each Hevy name counted as one of the person's existing lifts, or as itself."""
+    form = await request.form()
+    chosen = {t: v for t, v in zip(form.getlist('title'), form.getlist('as')) if t}
+    db.kv_set('exercise_names', chosen)
+    await run_in_threadpool(hevy.rebuild_all)
+    return back('Exercise names saved; Hevy sets regrouped.')
 
 
 @app.post('/upload')
@@ -670,7 +705,8 @@ def admin(request: Request):
     people = []
     for u in users.friends():
         with db.using(u.db_path):
-            people.append({'user': u, 'garmin': garmin.has_key(), 'withings': withings.connected(), 'sync': q.last_sync()})
+            people.append({'user': u, 'garmin': garmin.has_key(), 'withings': withings.connected(), 'hevy': hevy.has_key(),
+                           'sync': q.last_sync()})
     invited = users.get(request.query_params.get('invited', ''))
     return render(request, 'admin', {
         '_range': parse_range(request), 'title': 'People', 'people': people, 'invited': invited if invited and not invited.is_owner else None,

@@ -45,18 +45,19 @@ The dashboard is yours alone: on my admin page I only see whether your sync work
 <section class="card table-card">
   <h2>Friends</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>Name</th><th>E-mail</th><th>Invited</th><th>Last seen</th><th>Garmin</th><th>Withings</th><th>Last sync</th><th></th></tr></thead>
+    <thead><tr><th>Name</th><th>E-mail</th><th>Invited</th><th>Last seen</th><th>Garmin</th><th>Withings</th><th>Hevy</th><th>Last sync</th><th></th></tr></thead>
     <tbody>{% for p in people %}
       <tr>
         <td>{{ p.user.name }}</td><td>{{ p.user.email }}</td><td>{{ p.user.invited[:10] | dmy }}</td>
         <td>{{ (p.user.last_seen[:10] | dmy) if p.user.last_seen else 'Not yet' }}</td>
         <td class="{{ 'ok' if p.garmin else 'warn' }}">{{ 'Key set' if p.garmin else 'No key' }}</td>
         <td class="{{ 'ok' if p.withings else 'warn' }}">{{ 'Connected' if p.withings else 'Not connected' }}</td>
+        <td class="{{ 'ok' if p.hevy else 'muted' }}">{{ 'Key set' if p.hevy else 'Not used' }}</td>
         <td class="{{ 'ok' if p.sync and p.sync.state == 'ok' else 'warn' if p.sync else '' }}">{% if p.sync %}{{ {'ok': 'OK', 'running': 'Running', 'error': 'Problem'}[p.sync.state] }}, {{ p.sync.started[:10] | dmy }}{% else %}Never{% endif %}</td>
         <td><form method="post" action="/admin/remove" onsubmit='return confirm({{ ("Remove " ~ p.user.name ~ " and delete all their data? This can’t be undone.") | tojson }})'>
           <input type="hidden" name="id" value="{{ p.user.id }}"><button class="button ghost small">Remove</button></form></td>
       </tr>
-    {% else %}<tr><td colspan="8">No one yet. Invite someone above.</td></tr>{% endfor %}</tbody>
+    {% else %}<tr><td colspan="9">No one yet. Invite someone above.</td></tr>{% endfor %}</tbody>
   </table></div>
   <p class="tile-note">Removing someone deletes their database, Garmin key, Withings connection and uploads. Take their address off the Cloudflare policy as well.</p>
 </section>

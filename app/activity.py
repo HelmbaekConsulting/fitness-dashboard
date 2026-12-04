@@ -210,7 +210,7 @@ def strength(r, a):
     jefit = None
     for w in insights.workouts(date.fromisoformat(r['day']), date.fromisoformat(r['day'])):
         if w['garmin'] and w['garmin']['id'] == r['id']:
-            jefit = {'volume': f'{(w["volume_kg"] or 0):,.0f}', 'exercises': [
+            jefit = {'volume': f'{(w["volume_kg"] or 0):,.0f}', 'app': w['source'].capitalize(), 'exercises': [
                 {'name': e['exercise'], 'sets': e['n'], 'volume': f'{e["vol"]:,.0f}' if e.get('vol') else '', 'kcal': e['kcal']}
                 for e in w['exercise_list']]}
     return {'garmin': rows, 'jefit': jefit} if rows or jefit else None

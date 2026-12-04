@@ -6,6 +6,11 @@ Personal health and fitness dashboard: FastAPI + Jinja + Chart.js, SQLite, one D
 - `app/garmin.py`, `app/withings.py`: daily sync; raw responses go to the `raw` table, extracted values to `metrics`
   (one value per day and metric). Re-extract from `raw` rather than calling the APIs again.
 - `app/imports.py`: CSV watch folder (food and strength exports), recognised by column names.
+- `app/hevy.py`: Hevy Pro API (`api-key` header). Workouts are kept whole in `hevy_workouts`; `rebuild()` rewrites that
+  day's `sets` and `workouts` rows (`source = 'hevy'`, session id `hevy-<id>`) from there. First sync reads all workouts,
+  then `/v1/workouts/events?since=` every `HEVY_EVERY` minutes. Only runs that changed something go into `sync_log`.
+- `app/names.py`: exercise names across apps. Hevy and CSV sets are stored under the person's existing name for the
+  lift: Setup choices (kv `exercise_names`), then `CURATED`, then the same words in any order.
 - `app/queries.py`: basic reads. `app/insights.py`: derived numbers (sets per muscle, segments, workouts with Garmin
   calories, records, HR zones, trend weight, maintenance, readiness). `app/main.py`: pages; each chart is a spec
   rendered by `static/charts.js`.

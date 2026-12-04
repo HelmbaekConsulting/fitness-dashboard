@@ -39,7 +39,24 @@
   </div>
 
   <div class="card">
-    <h2>Food and Jefit exports</h2>
+    <h2>Hevy</h2>
+    {% if hevy_ready %}
+    <p class="ok">● API key set{% if not hevy_saved %} (HEVY_API_KEY in .env){% endif %}.</p>
+    <p class="tile-note">New, edited and deleted workouts come in every {{ hevy_every }} minutes. {{ hevy.workouts }} workout{{ '' if hevy.workouts == 1 else 's' }} so far{% if hevy.last %}, the latest on {{ hevy.last | dmy }}{% endif %}{% if hevy_checked %}; last checked {{ hevy_checked[:10] | dmy }} {{ hevy_checked[11:16] }}{% endif %}.</p>
+    {% else %}
+    <p class="warn">● Not connected.</p>
+    <p>Hevy’s API comes with Hevy Pro. At hevy.com, open Settings → Developer, generate an API key and paste it here.</p>
+    {% endif %}
+    <form class="key-form" method="post" action="/hevy/key">
+      <input type="password" name="key" autocomplete="off" placeholder="{{ 'Paste a new key' if hevy_ready else 'Paste your Hevy API key' }}" aria-label="Hevy API key" required>
+      <button class="button small">{{ 'Replace' if hevy_ready else 'Save' }}</button>
+    </form>
+    {% if hevy_saved %}<form method="post" action="/hevy/key/remove"><button class="button ghost small">Remove key</button></form>{% endif %}
+    {{ status(last.get('hevy')) }}
+  </div>
+
+  <div class="card">
+    <h2>Food and strength exports</h2>
     <form class="upload" method="post" action="/upload" enctype="multipart/form-data">
       <label class="drop">
         <input type="file" name="files" accept=".csv,text/csv" multiple required onchange="this.form.querySelector('.drop-text').textContent = [...this.files].map(f => f.name).join(', ')">
@@ -64,6 +81,7 @@
       <li>Food days from exports: {{ counts.get('csv', 0) }}</li>
       <li>Activities: {{ counts.get('activities', 0) }}</li>
       <li>Strength sets: {{ counts.get('sets', 0) }}</li>
+      <li>Hevy workouts: {{ hevy.workouts }}</li>
     </ul>
   </div>
 </section>
@@ -76,6 +94,28 @@
     <thead><tr><th class="num">Type</th><th class="num">Position</th><th class="num">Readings</th><th class="num">Average</th></tr></thead>
     <tbody>{% for f in withings_fields %}<tr><td class="num">{{ f.type }}</td><td class="num">{{ f.position if f.position is not none else '' }}</td><td class="num">{{ f.n }}</td><td class="num">{{ f.avg }}</td></tr>{% endfor %}</tbody>
   </table></div>
+</section>
+{% endif %}
+
+{% set hevy_list, others = hevy_names %}
+{% if hevy_list %}
+<section class="card table-card">
+  <h2>Hevy exercise names</h2>
+  <p class="tile-note">Hevy names some lifts differently from your earlier logs. Each Hevy exercise is counted as the lift chosen here, so progress charts and records carry on across apps. Matches are suggested from the words in the names; change any that are wrong.</p>
+  <form method="post" action="/hevy/names">
+  <div class="table-wrap"><table>
+    <thead><tr><th>In Hevy</th><th class="num">Sets</th><th>Counted as</th></tr></thead>
+    <tbody>{% for h in hevy_list %}<tr>
+      <td>{{ h.title }}<input type="hidden" name="title" value="{{ h.title }}"></td>
+      <td class="num">{{ h.sets }}</td>
+      <td><select name="as" aria-label="Count {{ h.title }} as">
+        <option value="" {{ 'selected' if h.stored_as == h.title else '' }}>Its own name</option>
+        {% for o in others if o != h.title %}<option value="{{ o }}" {{ 'selected' if o == h.stored_as else '' }}>{{ o }}</option>{% endfor %}
+      </select></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p><button class="button small">Save names</button></p>
+  </form>
 </section>
 {% endif %}
 

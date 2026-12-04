@@ -8,6 +8,7 @@ Unraid and syncs itself every day.
 | Garmin Fenix 6 Pro | Garmin's official Personal API (your own API key), daily | Steps, resting HR, sleep stages and score, overnight HRV, stress, Body Battery, calories burned, intensity minutes, activities with training load. Calories eaten too, if MyFitnessPal syncs to Garmin Connect |
 | Withings Body Scan | Withings public API (OAuth), daily | Weight, fat %, fat and muscle mass, water, bone, visceral fat, pulse wave velocity, vascular age, BMR |
 | MyFitnessPal / Cronometer | CSV export dropped in the import folder | Calories, protein, carbs, fat, fibre per day |
+| Hevy | Hevy's API (Hevy Pro key), every 30 minutes | Sessions with start and end, sets: exercise, weight, reps |
 | Jefit (or Hevy, Strong) | CSV export dropped in the import folder | Sets: exercise, weight, reps |
 
 Pages (every one with a date filter, 30 days to all history or a custom range):
@@ -60,7 +61,13 @@ Without Compose: Docker tab → Add Container, repository `ghcr.io/<you>/fitness
 1. **Garmin:** in Garmin Connect, create a personal API key (account settings → Personal API) with the longest expiry
    and set it as `GARMIN_API_KEY`. It's shown only once. When it expires, create a new one and replace it.
 2. **Withings:** open the dashboard, go to Setup, press **Connect Withings** and allow access.
-3. Press **Sync now**. The first run takes the last few days plus 120 days of Garmin history (about 6 minutes, one call
+3. **Hevy (optional, needs Hevy Pro):** at hevy.com, Settings → Developer, generate an API key and set it as
+   `HEVY_API_KEY` (or paste it on Setup). The first sync reads every workout; after that Hevy's change feed is checked
+   every 30 minutes (`HEVY_EVERY`), so new, edited and deleted workouts follow. Warm-up sets and sets without reps
+   (timed, distance) don't count. Hevy names lifts differently from Jefit ("Bench Press (Dumbbell)" vs "Dumbbell Bench
+   Press"): each Hevy exercise is stored under the matching name from your history, and the table under **Hevy exercise
+   names** on Setup lets you change a match. Sets of the same lift from a Hevy CSV import that day are replaced.
+4. Press **Sync now**. The first run takes the last few days plus 120 days of Garmin history (about 6 minutes, one call
    per second, because Garmin publishes no rate limit). Each night it reaches another 120 days back until `HISTORY_START`.
    Withings history and all Garmin activities come in on the first run.
 
@@ -105,8 +112,8 @@ of their own: their own database, Garmin key, Withings connection and uploads, i
 shared, and the People page only shows whether their sync works. Then:
 
 1. Add their e-mail to the Allow policy of the Access application.
-2. Send them the message the page shows. They log in with a code by e-mail, paste their own Garmin personal API key on
-   Setup and press Connect Withings, which needs `https://fitness.example.com/withings/callback` in your Withings app
+2. Send them the message the page shows. They log in with a code by e-mail, paste their own Garmin personal API key
+   (and Hevy key, if they use Hevy) on Setup and press Connect Withings, which needs `https://fitness.example.com/withings/callback` in your Withings app
    (step 6.4).
 
 Removing someone deletes their folder; take their address off the policy as well. At home, without Cloudflare in

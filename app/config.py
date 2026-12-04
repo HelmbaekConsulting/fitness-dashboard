@@ -16,6 +16,10 @@ GARMIN_API_KEY = os.environ.get('GARMIN_API_KEY', '')
 WITHINGS_CLIENT_ID = os.environ.get('WITHINGS_CLIENT_ID', '')
 WITHINGS_CLIENT_SECRET = os.environ.get('WITHINGS_CLIENT_SECRET', '')
 WITHINGS_REDIRECT_URI = os.environ.get('WITHINGS_REDIRECT_URI', 'http://localhost:8080/withings/callback')
+# Hevy Pro API key (hevy.com > Settings > Developer), for the owner; friends paste their own on the Setup page.
+HEVY_API_KEY = os.environ.get('HEVY_API_KEY', '').strip().strip('"')
+# How often new Hevy workouts are fetched, in minutes (one call when nothing changed).
+HEVY_EVERY = int(os.environ.get('HEVY_EVERY', '30') or 30)
 
 # First day the history backfill reaches back to.
 HISTORY_START = os.environ.get('HISTORY_START', '2019-01-01')

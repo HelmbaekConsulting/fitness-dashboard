@@ -45,6 +45,11 @@ CREATE TABLE IF NOT EXISTS workouts (
   volume_kg REAL, exercises INTEGER, source TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS workouts_day ON workouts(day);
+-- Hevy workouts as the API returned them; sets and workouts rows are rebuilt from here (hevy.py).
+CREATE TABLE IF NOT EXISTS hevy_workouts (
+  id TEXT PRIMARY KEY, day TEXT NOT NULL, start_ts INTEGER, updated_at TEXT, json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS hevy_workouts_day ON hevy_workouts(day);
 """
 
 # Columns added after the first version: (table, column, type).
