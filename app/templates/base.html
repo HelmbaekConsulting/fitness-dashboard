@@ -3,34 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{{ title }} · Fitness</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<title>{{ title }}, Fitness</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#edf0f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0d11" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
+<script>
+  // The theme picked with the button (light or dark) is set before the styles load, so the page never flashes the other one.
+  try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="preload" href="/static/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/app.css?v={{ v }}">
 </head>
 <body>
+<a class="skip" href="#main">Skip to the page</a>
 {% macro link(p, cls='') -%}
 {%- set key, label, href, ic = p -%}
 <a href="{{ href }}{% if key not in ('setup', 'admin') and query %}?{{ query }}{% endif %}" class="{{ cls }}{{ ' on' if key == page else '' }}"{% if key == page %} aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span></a>
 {%- endmacro %}
+{% macro theme_button() -%}
+<button type="button" class="theme-btn" data-theme-btn>{{ icon('moon') }}<span>Theme</span><b data-theme-name>Auto</b></button>
+{%- endmacro %}
 <div class="app">
   <nav class="side" aria-label="Main">
     <a class="brand" href="/{% if query %}?{{ query }}{% endif %}"><span class="mark">{{ icon('pulse', 18, 2.2) }}</span>Fitness</a>
-    <div class="side-links">{% for p in sidebar %}{{ link(p) }}{% endfor %}</div>
+    <div class="side-links">{% for group in sidebar %}{% if not loop.first %}<span class="gap"></span>{% endif %}{% for p in group %}{{ link(p) }}{% endfor %}{% endfor %}</div>
     <div class="side-foot">
       {{ link(pages[-1]) }}
       {% if admin %}{{ link(admin) }}{% endif %}
+      {{ theme_button() }}
       {% if sync %}
       <div class="sync-card st-{{ sync.state }}">
         <div class="sync-title"><i class="dot"></i>{{ sync.title }}</div>
         <div>{{ sync.when }}</div>
-        <div class="muted">{% if not user.is_owner %}{{ user.name }} · {% endif %}Garmin · Withings · Jefit · Hevy</div>
+        {% if not user.is_owner %}<div class="muted">{{ user.name }}</div>{% endif %}
       </div>
       {% endif %}
     </div>
   </nav>
-  <main class="content">
+  <main class="content" id="main">
   {% block main %}{% endblock %}
   </main>
 </div>
@@ -39,14 +52,34 @@
   {% set more_on = page in ['movement', 'performance', 'muscles', 'progress', 'nutrition', 'strength', 'setup', 'admin'] %}
   <details class="more{{ ' on' if more_on else '' }}">
     <summary class="tab">{{ icon('more') }}<span>More</span></summary>
-    <div class="more-menu">{% for p in pages[4:] %}{{ link(p) }}{% endfor %}{% if admin %}{{ link(admin) }}{% endif %}</div>
+    <div class="more-menu">{% for p in pages[4:] %}{{ link(p) }}{% endfor %}{% if admin %}{{ link(admin) }}{% endif %}{{ theme_button() }}</div>
   </details>
 </nav>
 <script>
-  // Open menus (More, custom dates) close on a tap anywhere else.
-  document.addEventListener('click', (e) => {
-    for (const d of document.querySelectorAll('details.more[open], details.custom[open]')) if (!d.contains(e.target)) d.open = false;
-  });
+  // Open menus (More, custom dates) close on a tap anywhere else, and on Escape.
+  const menus = () => document.querySelectorAll('details.more[open], details.custom[open]');
+  document.addEventListener('click', (e) => { for (const d of menus()) if (!d.contains(e.target)) d.open = false; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const d of menus()) { d.open = false; d.querySelector('summary').focus(); } });
+
+  // Theme button: Auto (follows the device), Light, Dark. Charts redraw on the 'themechange' event.
+  (function () {
+    const root = document.documentElement, order = ['auto', 'light', 'dark'], names = { auto: 'Auto', light: 'Light', dark: 'Dark' };
+    const current = () => root.dataset.theme || 'auto';
+    const show = () => {
+      document.querySelectorAll('[data-theme-name]').forEach((el) => { el.textContent = names[current()]; });
+      const page = getComputedStyle(root).getPropertyValue('--page').trim();
+      document.querySelectorAll('meta[name=theme-color]').forEach((m) => { m.content = page; });
+    };
+    document.querySelectorAll('[data-theme-btn]').forEach((btn) => btn.addEventListener('click', () => {
+      const next = order[(order.indexOf(current()) + 1) % 3];
+      if (next === 'auto') delete root.dataset.theme; else root.dataset.theme = next;
+      try { next === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', next); } catch (e) {}
+      show();
+      document.dispatchEvent(new Event('themechange'));
+    }));
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (current() === 'auto') document.dispatchEvent(new Event('themechange')); });
+    if (current() !== 'auto') show();
+  })();
 </script>
 {% block scripts %}{% endblock %}
 </body>

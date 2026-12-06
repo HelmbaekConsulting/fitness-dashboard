@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block main %}
-<header class="page-head"><div><p class="eyebrow">Admin · invites and outside access</p><h1>People</h1></div></header>
+<header class="page-head"><div><h1>People</h1><p class="page-sub">Invites and outside access</p></div></header>
 {% if msg %}<p class="flash">{{ msg }}</p>{% endif %}
 
 {% if invited %}
@@ -37,7 +37,7 @@ The dashboard is yours alone: on my admin page I only see whether your sync work
 
   <div class="card">
     <h2>Outside login</h2>
-    <ul class="checks">{% for ok, text in checks %}<li class="{{ 'ok' if ok else 'warn' }}">● <span>{{ text }}</span></li>{% endfor %}</ul>
+    <ul class="checks">{% for ok, text in checks %}<li class="{{ 'ok' if ok else 'warn' }}"><span>{{ text }}</span></li>{% endfor %}</ul>
     <p class="tile-note">Settings in <code>.env</code> on the server (README, step 6). For Withings, <code>{{ callback }}</code> must be one of the callback URLs in your Withings developer app.</p>
   </div>
 </section>

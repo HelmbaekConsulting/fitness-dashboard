@@ -37,7 +37,8 @@ PAGES = [('today', 'Today', '/', 'sun'), ('body', 'Body', '/body', 'scale'), ('t
          ('performance', 'Performance', '/performance', 'trophy'), ('muscles', 'Muscles', '/muscles', 'figure'),
          ('progress', 'Training vs body', '/progress', 'trend'), ('nutrition', 'Nutrition', '/nutrition', 'utensils'),
          ('strength', 'Strength', '/strength', 'dumbbell'), ('setup', 'Setup', '/setup', 'gear')]
-SIDEBAR_ORDER = ['today', 'body', 'muscles', 'progress', 'movement', 'training', 'performance', 'recovery', 'nutrition', 'strength']
+# The sidebar, in groups with a little space between them: today, the body, what you do, how you recover and eat.
+SIDEBAR = [['today'], ['body', 'muscles', 'progress'], ['movement', 'training', 'performance', 'strength'], ['recovery', 'nutrition']]
 # The owner's admin page, after Setup in the menus.
 ADMIN = ('admin', 'People', '/admin', 'users')
 REFUSED = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, '
@@ -181,9 +182,9 @@ def sync_badge():
 
 def render(request, page, ctx, template='page.html'):
     rng, start, end = ctx.pop('_range')
-    order = {k: i for i, k in enumerate(SIDEBAR_ORDER)}
+    by_key = {p[0]: p for p in PAGES}
     return templates.TemplateResponse(request, template, {
-        'page': page, 'pages': PAGES, 'sidebar': sorted((p for p in PAGES if p[0] in order), key=lambda p: order[p[0]]),
+        'page': page, 'pages': PAGES, 'sidebar': [[by_key[k] for k in group] for group in SIDEBAR],
         'ranges': RANGES, 'range': rng, 'start': start.isoformat(), 'end': end.isoformat(),
         'user': request.state.user, 'admin': ADMIN if request.state.user.is_owner else None,
         'query': urlencode([(k, v) for k, v in request.query_params.multi_items() if k not in ('msg', 'invited')]),

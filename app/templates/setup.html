@@ -1,19 +1,19 @@
 {% extends 'base.html' %}
 {% block main %}
 {% macro status(r) %}
-{% if r %}<p class="tile-note">Last run {{ r.started[:10] | dmy }} {{ r.started[11:16] }}: <span class="{{ 'ok' if r.status == 'ok' else 'warn' }}">{{ r.status }}</span>{% if r.message %} · {{ r.message[:160] }}{% endif %}</p>{% endif %}
+{% if r %}<p class="tile-note">Last run {{ r.started[:10] | dmy }} {{ r.started[11:16] }}: <span class="{{ 'ok' if r.status == 'ok' else 'warn' }}">{{ r.status }}</span>{% if r.message %}, {{ r.message[:160] }}{% endif %}</p>{% endif %}
 {% endmacro %}
-<header class="page-head"><div><p class="eyebrow">Connections, imports and sync{% if not user.is_owner %} · {{ user.email }}{% endif %}</p><h1>Setup</h1></div></header>
+<header class="page-head"><div><h1>Setup</h1><p class="page-sub">Connections, imports and sync{% if not user.is_owner %} for {{ user.email }}{% endif %}</p></div></header>
 {% if msg %}<p class="flash">{{ msg }}</p>{% endif %}
 
 <section class="setup-grid">
   <div class="card">
     <h2>Garmin Connect</h2>
     {% if garmin_ready %}
-    <p class="ok">● Personal API key set{% if not garmin_saved %} (GARMIN_API_KEY in .env){% endif %}.</p>
+    <p class="state ok">Personal API key set{% if not garmin_saved %} (GARMIN_API_KEY in .env){% endif %}.</p>
     <p class="tile-note">The key expires on the date you chose in Garmin Connect. Then create a new one and paste it here.</p>
     {% else %}
-    <p class="warn">● No API key yet.</p>
+    <p class="state warn">No API key yet.</p>
     <p>In Garmin Connect, create a personal API key (account settings → Personal API) with the longest expiry. It’s shown only once, so paste it here straight away.</p>
     {% endif %}
     <form class="key-form" method="post" action="/garmin/key">
@@ -27,12 +27,12 @@
   <div class="card">
     <h2>Withings</h2>
     {% if not withings_configured %}
-    <p class="warn">● Missing WITHINGS_CLIENT_ID and WITHINGS_CLIENT_SECRET. See the README for the developer app.</p>
+    <p class="state warn">Missing WITHINGS_CLIENT_ID and WITHINGS_CLIENT_SECRET. See the README for the developer app.</p>
     {% elif withings_connected %}
-    <p class="ok">● Connected.</p>
+    <p class="state ok">Connected.</p>
     <p><a class="button ghost" href="/withings/connect">Reconnect</a></p>
     {% else %}
-    <p class="warn">● Not connected yet.</p>
+    <p class="state warn">Not connected yet.</p>
     <p><a class="button" href="/withings/connect">Connect Withings</a></p>
     {% endif %}
     {{ status(last.get('withings')) }}
@@ -41,10 +41,10 @@
   <div class="card">
     <h2>Hevy</h2>
     {% if hevy_ready %}
-    <p class="ok">● API key set{% if not hevy_saved %} (HEVY_API_KEY in .env){% endif %}.</p>
+    <p class="state ok">API key set{% if not hevy_saved %} (HEVY_API_KEY in .env){% endif %}.</p>
     <p class="tile-note">New, edited and deleted workouts come in every {{ hevy_every }} minutes. {{ hevy.workouts }} workout{{ '' if hevy.workouts == 1 else 's' }} so far{% if hevy.last %}, the latest on {{ hevy.last | dmy }}{% endif %}{% if hevy_checked %}; last checked {{ hevy_checked[:10] | dmy }} {{ hevy_checked[11:16] }}{% endif %}.</p>
     {% else %}
-    <p class="warn">● Not connected.</p>
+    <p class="state warn">Not connected.</p>
     <p>Hevy’s API comes with Hevy Pro. At hevy.com, open Settings → Developer, generate an API key and paste it here.</p>
     {% endif %}
     <form class="key-form" method="post" action="/hevy/key">
@@ -75,14 +75,14 @@
     <h2>Sync</h2>
     <p>Runs by itself every day at {{ sync_time.replace(',', ', ') }}. History is fetched backwards, about 120 days per run.</p>
     <form method="post" action="/sync"><button class="button" {{ 'disabled' if running else '' }}>{{ 'Sync running…' if running else 'Sync now' }}</button></form>
-    <ul class="plain">
-      <li>Garmin days: {{ counts.get('garmin', 0) }}</li>
-      <li>Withings days: {{ counts.get('withings', 0) }}</li>
-      <li>Food days from exports: {{ counts.get('csv', 0) }}</li>
-      <li>Activities: {{ counts.get('activities', 0) }}</li>
-      <li>Strength sets: {{ counts.get('sets', 0) }}</li>
-      <li>Hevy workouts: {{ hevy.workouts }}</li>
-    </ul>
+    <dl class="counts">
+      <div><dt>Garmin days</dt><dd>{{ counts.get('garmin', 0) }}</dd></div>
+      <div><dt>Withings days</dt><dd>{{ counts.get('withings', 0) }}</dd></div>
+      <div><dt>Food days from exports</dt><dd>{{ counts.get('csv', 0) }}</dd></div>
+      <div><dt>Activities</dt><dd>{{ counts.get('activities', 0) }}</dd></div>
+      <div><dt>Strength sets</dt><dd>{{ counts.get('sets', 0) }}</dd></div>
+      <div><dt>Hevy workouts</dt><dd>{{ hevy.workouts }}</dd></div>
+    </dl>
   </div>
 </section>
 

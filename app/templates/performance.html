@@ -55,7 +55,7 @@
 {% if bests %}
 <section class="card" aria-labelledby="h-pb">
   <div class="card-head"><h2 id="h-pb">Personal bests</h2>
-    <span class="muted small">All time, to {{ end | dmy }}{% if ftp %} · FTP {{ ftp.value }} W ({{ ftp.when }}, Garmin’s estimate){% endif %}</span></div>
+    <span class="muted small">All time, to {{ end | dmy }}{% if ftp %}. FTP {{ ftp.value }} W ({{ ftp.when }}, Garmin’s estimate){% endif %}</span></div>
   {% for g in bests %}
   <div class="pb-group">
     <h3>{{ icon(g.icon, 16) }}{{ g.title }}</h3>
@@ -64,7 +64,7 @@
       <a class="pb{{ ' new' if p.new else '' }}" href="/activity/{{ p.id }}" title="{{ p.name }}">
         <span class="stat-label">{{ p.label }}{% if p.new %}<span class="badge">In range</span>{% endif %}</span>
         <span class="pb-value">{{ p.value }}</span>
-        <span class="stat-note">{{ p.when }}{% if p.range %} · best in range {{ p.range }}{% endif %}</span>
+        <span class="stat-note">{{ p.when }}{% if p.range %}, best in range {{ p.range }}{% endif %}</span>
       </a>
       {% endfor %}
     </div>
@@ -84,7 +84,7 @@
     <ul class="focus-rows">
       {% for r in focus.rows %}
       <li><i class="key-sq" style="background: var(--{{ r.slot }})"></i>
-        <div><div class="k-title">{{ r.label }} <b>{{ '%.0f' % r.pct }}%</b></div><div class="stat-note">{{ r.what }} · {{ r.n }} session{{ '' if r.n == 1 else 's' }}, {{ r.hours }} h</div></div></li>
+        <div><div class="k-title">{{ r.label }} <b>{{ '%.0f' % r.pct }}%</b></div><div class="stat-note">{{ r.what }}: {{ r.n }} session{{ '' if r.n == 1 else 's' }}, {{ r.hours }} h</div></div></li>
       {% endfor %}
     </ul>
     <p class="e-text">{{ focus.text }}</p>
@@ -116,7 +116,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script id="chart-data" type="application/json">{{ charts | tojson }}</script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="/static/charts.js?v={{ v }}"></script>
+{% include '_charts.html' %}
 {% endblock %}

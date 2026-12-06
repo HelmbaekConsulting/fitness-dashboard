@@ -33,6 +33,8 @@ PATHS = {
     'clock': '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     'mountain': '<path d="M2.5 19.5 9 8l4 6.5 2.5-3.5 6 8.5z"/>',
     'users': '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M16 4.8a3.2 3.2 0 0 1 0 6.4M17.5 14.2c2.1.6 3.5 2.6 3.5 5.8"/>',
+    'play': '<path d="M7 4.5v15l12-7.5z"/>',
+    'pause': '<path d="M8 5v14M16 5v14"/>',
     'calendar': '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
 }
 

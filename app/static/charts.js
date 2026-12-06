@@ -3,10 +3,10 @@
 // A spec can carry marks ([{from, to, label}], shaded day ranges such as trips) and legend: false when the page draws its own.
 // xkind: 'seconds' puts durations on a log axis instead of days (the power curve). spanGaps joins lines across any gap
 // (trends through sessions weeks apart).
+// The theme button fires 'themechange'; the charts are then drawn again with the new colours.
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
   const specs = JSON.parse(document.getElementById('chart-data').textContent);
-  const css = getComputedStyle(document.documentElement);
-  const v = (name) => css.getPropertyValue(name).trim();
+  const v = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const toMs = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
   const pad = (n) => String(n).padStart(2, '0');
   const dmy = (ms) => { const d = new Date(ms); return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`; };
@@ -25,10 +25,9 @@
     return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
   }
 
-  const FONT = 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif';
+  const FONT = v('--font');
   Chart.defaults.font.family = FONT;
   Chart.defaults.font.size = 12;
-  Chart.defaults.color = v('--muted');
 
   const marks = {
     id: 'marks',
@@ -49,6 +48,29 @@
     },
   };
 
+  // A thin vertical line at the day (or duration) under the pointer, so values in the tooltip can be read off the axis.
+  const cursor = {
+    id: 'cursor',
+    afterDatasetsDraw(chart) {
+      const active = chart.tooltip && chart.tooltip.getActiveElements();
+      if (!active || !active.length) return;
+      const { ctx, chartArea: a } = chart, x = active[0].element.x;
+      ctx.save();
+      ctx.strokeStyle = v('--axis');
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, a.top);
+      ctx.lineTo(x, a.bottom);
+      ctx.stroke();
+      ctx.restore();
+    },
+  };
+
+  let drawn = [];
+  function draw() {
+  drawn.forEach((c) => c.destroy());
+  drawn = [];
+  Chart.defaults.color = v('--muted');
   for (const spec of specs) {
     const el = document.getElementById('c-' + spec.id);
     if (!el) continue;
@@ -75,15 +97,15 @@
       // A goal or target that can change over time: a thin dashed step line over the bars.
       if (s.style === 'step') return { ...base, type: 'line', stepped: 'middle', borderWidth: 1.5, borderDash: [4, 4], pointRadius: 0,
         pointHoverRadius: 0, order: 0, stack: 'target' };
-      if (s.style === 'bar') return { ...base, type: 'bar', borderRadius: 4, borderSkipped: 'start', borderWidth: 0,
+      if (s.style === 'bar') return { ...base, type: 'bar', borderRadius: 3, borderSkipped: 'start', borderWidth: 0,
         barThickness: 'flex', categoryPercentage: 1, barPercentage: 0.9, order: 1 };
       return { ...base, type: 'line', borderWidth: 2.25, pointRadius: secs ? 2.5 : 0, pointHoverRadius: 5, tension: 0.25,
         pointHoverBorderColor: v('--surface'), pointHoverBorderWidth: 2, spanGaps: spec.spanGaps ? true : 10 * 864e5, order: 1 };
     });
     const visible = spec.series.filter((s) => s.legend !== false);
-    new Chart(el, {
+    drawn.push(new Chart(el, {
       data: { datasets },
-      plugins: [marks],
+      plugins: [marks, cursor],
       options: {
         responsive: true, maintainAspectRatio: false, animation: false, parsing: true,
         interaction: { mode: 'x', intersect: false },
@@ -94,7 +116,7 @@
               filter: (item) => spec.series[item.datasetIndex].legend !== false } },
           tooltip: {
             backgroundColor: v('--surface'), titleColor: v('--ink'), bodyColor: v('--ink-2'), borderColor: v('--border'),
-            borderWidth: 1, padding: 10, usePointStyle: true, boxPadding: 4,
+            borderWidth: 1, padding: 10, cornerRadius: 9, usePointStyle: true, boxPadding: 4, titleFont: { weight: 600 }, caretSize: 0,
             filter: (item) => !String(spec.series[item.datasetIndex].style).startsWith('band'),
             callbacks: {
               title: (items) => !items.length ? '' : secs ? dur(items[0].parsed.x) :
@@ -114,6 +136,10 @@
             ticks: { maxTicksLimit: 5, padding: 6, callback: (y) => fmt(y) } },
         },
       },
-    });
+    }));
   }
+  }
+
+  draw();
+  document.addEventListener('themechange', draw);
 });

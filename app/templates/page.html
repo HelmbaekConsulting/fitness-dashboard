@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'macros.html' import readiness_card %}
+{% from 'macros.html' import readiness_card with context %}
 {% block main %}
 {% include '_head.html' %}
 
@@ -56,7 +56,7 @@
 {% if frames %}
 <section class="card timeline">
   <div class="tl-row">
-    <button type="button" class="button" id="tl-play" aria-label="Play the months">▶ Play</button>
+    <button type="button" class="button" id="tl-play" aria-label="Play the months"><span data-when="stopped">{{ icon('play', 15, 2) }}</span><span data-when="playing" hidden>{{ icon('pause', 15, 2) }}</span><span id="tl-word">Play</span></button>
     <input type="range" id="tl-slider" min="0" max="{{ frames | length - 1 }}" value="{{ frames | length - 1 }}" aria-label="Month">
     <span id="tl-month" class="tl-month">{{ frames[-1].month }}</span>
   </div>
@@ -126,7 +126,7 @@
   {% for p in pairs %}
   <div class="card pair">
     <h2>{{ p.label }}</h2>
-    <p class="tile-note">{{ '%.1f' % p.sets_week }} sets per week{% if p.change is not none %} · muscle {{ '%+.2f' % p.change }} kg over the range{% else %} · no Body Scan data{% endif %}</p>
+    <p class="tile-note">{{ '%.1f' % p.sets_week }} sets per week{% if p.change is not none %}, muscle {{ '%+.2f' % p.change }} kg over the range{% else %}, no Body Scan data{% endif %}</p>
     {% for c in p.charts %}
     <div class="pair-chart"><div class="pair-title">{{ c.title }}</div>
       {% if c.empty %}<div class="empty">No data for this range yet.</div>{% else %}<div class="canvas-wrap short"><canvas id="c-{{ c.id }}"></canvas></div>{% endif %}
@@ -234,18 +234,18 @@
     <tbody>{% for a in activity_rows %}
       <tr class="{{ 'dup' if a.duplicate else '' }}">
         <td class="c-when"><span class="when">{{ a.day | dmy }}</span><span class="sub">{{ a.time }}</span></td>
-        <td class="c-name"><a class="act-name" href="/activity/{{ a.id }}">{{ a.name }}</a><span class="sub">{{ a.type_label }}{% if a.source %} · {{ a.source }}{% endif %}{% if a.duplicate %} · <b>duplicate, not counted</b>{% endif %}</span></td>
+        <td class="c-name"><a class="act-name" href="/activity/{{ a.id }}">{{ a.name }}</a><span class="sub">{{ a.type_label }}{% if a.source %}, {{ a.source }}{% endif %}{% if a.duplicate %}, <b>duplicate, not counted</b>{% endif %}</span></td>
         <td class="num" data-label="Time">{% if a.duration_s %}{{ (a.duration_s // 3600) | int }}:{{ '%02d' % ((a.duration_s % 3600) // 60) }}{% endif %}</td>
         <td class="num" data-label="Distance">{{ '%.2f km' % a.distance_km if a.distance_km else '' }}</td>
         <td class="num" data-label="Pace">{{ a.pace or '' }}</td>
         <td class="num strong" data-label="kcal">{{ a.kcal | round | int if a.kcal else '' }}</td>
         <td class="num" data-label="HR avg / max">{% if a.avg_hr %}{{ a.avg_hr | int }}{% if a.max_hr %} <span class="sub-inline">/ {{ a.max_hr | int }}</span>{% endif %}{% endif %}</td>
         <td class="c-zones" data-label="HR zones">{% if a.zones %}<span class="zbar" title="{% for z in a.zones %}Zone {{ z.z }}: {{ z.min }} min{{ ', ' if not loop.last }}{% endfor %}">{% for z in a.zones %}{% if z.pct > 0 %}<i class="z{{ z.z }}" style="width: {{ '%.1f' % z.pct }}%"></i>{% endif %}{% endfor %}</span>{% endif %}</td>
-        <td class="c-effect" data-label="Effect">{% if a.effect %}<span class="effect">{{ a.effect }}</span>{% endif %}{% if a.aerobic %}<span class="sub">{{ '%.1f' % a.aerobic }} aerobic{% if a.anaerobic %} · {{ '%.1f' % a.anaerobic }} anaer.{% endif %}</span>{% endif %}</td>
+        <td class="c-effect" data-label="Effect">{% if a.effect %}<span class="effect">{{ a.effect }}</span>{% endif %}{% if a.aerobic %}<span class="sub">{{ '%.1f' % a.aerobic }} aerobic{% if a.anaerobic %}, {{ '%.1f' % a.anaerobic }} anaer.{% endif %}</span>{% endif %}</td>
         <td class="num" data-label="Load">{{ a.load | round | int if a.load else '' }}</td>
         <td class="num" data-label="Ascent">{{ '%d m' % a.ascent if a.ascent else '' }}</td>
         <td class="num" data-label="Sweat">{{ '%.1f l' % (a.sweat_ml / 1000) if a.sweat_ml else '' }}</td>
-        <td class="num sub-inline" data-label="More">{% if a.sets %}{{ a.sets }} sets · {{ a.reps }} reps{% elif a.cadence %}{{ a.cadence | round | int }} spm{% elif a.steps %}{{ '{:,}'.format(a.steps) }} steps{% endif %}</td>
+        <td class="num sub-inline" data-label="More">{% if a.sets %}{{ a.sets }} sets, {{ a.reps }} reps{% elif a.cadence %}{{ a.cadence | round | int }} spm{% elif a.steps %}{{ '{:,}'.format(a.steps) }} steps{% endif %}</td>
       </tr>
     {% endfor %}</tbody>
   </table></div>
@@ -259,8 +259,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script id="chart-data" type="application/json">{{ (charts or []) | tojson }}</script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="/static/charts.js?v={{ v }}"></script>
+{% include '_charts.html' %}
 {% if frames %}<script src="/static/timeline.js?v={{ v }}"></script>{% endif %}
 {% endblock %}

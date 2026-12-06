@@ -1,11 +1,8 @@
 {% extends 'base.html' %}
-{% from 'macros.html' import readiness_card, kpi_card %}
+{% from 'macros.html' import readiness_card, kpi_card with context %}
 {% block main %}
 <header class="page-head">
-  <div>
-    <p class="eyebrow">{{ today_long }}</p>
-    <h1>Today</h1>
-  </div>
+  <h1>{{ today_long }}</h1>
   <form method="post" action="/sync">
     <input type="hidden" name="next" value="/{% if query %}?{{ query }}{% endif %}">
     <button class="pill-button">{{ icon('refresh', 17, 1.9) }}Sync now</button>
@@ -13,13 +10,22 @@
 </header>
 {% if msg %}<p class="flash">{{ msg }}</p>{% endif %}
 
-<div class="row">
-  {% if ready %}
-  <div class="col-5">{{ readiness_card(ready) }}</div>
-  {% else %}
-  <section class="card col-5"><h2>Readiness</h2><p class="empty">Needs a few weeks of sleep, HRV and resting heart rate from Garmin.</p></section>
-  {% endif %}
+{% if sync.state == 'none' %}
+<section class="card welcome">
+  <div><h2>Nothing here yet</h2><p>Connect Garmin and Withings, or import your food and strength logs. The first sync fills this page; older history follows over the next nights.</p></div>
+  <a class="button" href="/setup">Open Setup</a>
+</section>
+{% elif ready %}
+{{ readiness_card(ready) }}
+{% else %}
+<section class="card"><h2>Readiness</h2><p class="empty">Readiness needs a few weeks of sleep, HRV and resting heart rate from Garmin.</p></section>
+{% endif %}
 
+<div class="row kpis">
+  {% for t in kpis %}{{ kpi_card(t) }}{% endfor %}
+</div>
+
+<div class="row">
   {% set b = body %}
   <section class="card col-7" aria-labelledby="h-body">
     <div class="card-head">
@@ -71,52 +77,6 @@
     <p class="empty">No weigh-ins in this range yet. They come in from Withings with the next sync.</p>
     {% endif %}
   </section>
-</div>
-
-<div class="row kpis">
-  {% for t in kpis %}{{ kpi_card(t) }}{% endfor %}
-</div>
-
-<div class="row">
-  {% set tr = training %}
-  <section class="card col-7" aria-labelledby="h-train">
-    <div class="card-head">
-      <h2 id="h-train">Training</h2>
-      <a class="more-link" href="/training{% if query %}?{{ query }}{% endif %}">All activities{{ icon('arrow', 14, 2) }}</a>
-    </div>
-    <div class="train-stats">
-      <div><div class="stat-label">Last 7 days</div><div class="mid">{{ tr.week_time.split(' ')[0] }}<span class="unit">{{ tr.week_time.split(' ')[1] }}</span></div>
-        <div class="stat-note">{{ tr.week_n }} session{{ '' if tr.week_n == 1 else 's' }}</div></div>
-      {% if tr.fitness %}
-      <div><div class="stat-label">Fitness</div><div class="mid">{{ tr.fitness }}</div><div class="stat-note">{{ tr.fitness_note }}</div></div>
-      <div><div class="stat-label">Fatigue</div><div class="mid">{{ tr.fatigue }}</div><div class="stat-note">7-day load</div></div>
-      <div><div class="stat-label">Form</div><div class="mid">{{ tr.form }}</div><div class="stat-note">{{ tr.form_note }}</div></div>
-      {% endif %}
-    </div>
-    {% if tr.load %}
-    <figure class="chart-fig">
-      <div class="canvas-wrap t-load"><canvas id="c-t-load" role="img" aria-label="Fitness and fatigue, last 30 days"></canvas></div>
-      <figcaption class="legend">
-        <span><i class="key-line s1"></i>Fitness, 42-day load</span>
-        <span><i class="key-line s2"></i>Fatigue, 7-day load</span>
-        <span class="push muted">Last 30 days</span>
-      </figcaption>
-    </figure>
-    {% endif %}
-    {% if tr.sessions %}
-    <ul class="sessions-list">
-      {% for s in tr.sessions %}
-      <li>
-        <span class="chip-icon lg">{{ icon(s.icon, 20) }}</span>
-        <div class="s-title"><div class="s-name">{% if s.href %}<a href="{{ s.href }}">{{ s.title }}</a>{% else %}{{ s.title }}{% endif %}</div><div class="s-sub">{{ s.sub }}</div></div>
-        <dl class="s-metrics">{% for label, value in s.metrics %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p class="empty">No sessions in the last 30 days.</p>
-    {% endif %}
-  </section>
 
   <div class="col-5 stack">
     <section class="card" aria-labelledby="h-know">
@@ -147,12 +107,52 @@
   </div>
 </div>
 
+{% set tr = training %}
+<section class="card train" aria-labelledby="h-train">
+    <div class="card-head">
+      <h2 id="h-train">Training</h2>
+      <a class="more-link" href="/training{% if query %}?{{ query }}{% endif %}">All activities{{ icon('arrow', 14, 2) }}</a>
+    </div>
+    <div class="train-main">
+    <div class="train-stats">
+      <div><div class="stat-label">Last 7 days</div><div class="mid">{{ tr.week_time.split(' ')[0] }}<span class="unit">{{ tr.week_time.split(' ')[1] }}</span></div>
+        <div class="stat-note">{{ tr.week_n }} session{{ '' if tr.week_n == 1 else 's' }}</div></div>
+      {% if tr.fitness %}
+      <div><div class="stat-label">Fitness</div><div class="mid">{{ tr.fitness }}</div><div class="stat-note">{{ tr.fitness_note }}</div></div>
+      <div><div class="stat-label">Fatigue</div><div class="mid">{{ tr.fatigue }}</div><div class="stat-note">7-day load</div></div>
+      <div><div class="stat-label">Form</div><div class="mid">{{ tr.form }}</div><div class="stat-note">{{ tr.form_note }}</div></div>
+      {% endif %}
+    </div>
+    {% if tr.load and (tr.sessions or tr.week_n) %}
+    <figure class="chart-fig">
+      <div class="canvas-wrap t-load"><canvas id="c-t-load" role="img" aria-label="Fitness and fatigue, last 30 days"></canvas></div>
+      <figcaption class="legend">
+        <span><i class="key-line s1"></i>Fitness, 42-day load</span>
+        <span><i class="key-line s2"></i>Fatigue, 7-day load</span>
+        <span class="push muted">Last 30 days</span>
+      </figcaption>
+    </figure>
+    {% endif %}
+    </div>
+    {% if tr.sessions %}
+    <ul class="sessions-list">
+      {% for s in tr.sessions %}
+      <li>
+        <span class="chip-icon lg">{{ icon(s.icon, 20) }}</span>
+        <div class="s-title"><div class="s-name">{% if s.href %}<a href="{{ s.href }}">{{ s.title }}</a>{% else %}{{ s.title }}{% endif %}</div><div class="s-sub">{{ s.sub }}</div></div>
+        <dl class="s-metrics">{% for label, value in s.metrics %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">No sessions in the last 30 days.</p>
+    {% endif %}
+</section>
+
 <p class="source">Readiness compares you with your own recent baselines, not population norms. A guide, not a diagnosis.
   Sources: Garmin Connect, Withings Body Scan, Jefit, Hevy, MyFitnessPal.</p>
 {% endblock %}
 
 {% block scripts %}
-<script id="chart-data" type="application/json">{{ charts | tojson }}</script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="/static/charts.js?v={{ v }}"></script>
+{% include '_charts.html' %}
 {% endblock %}

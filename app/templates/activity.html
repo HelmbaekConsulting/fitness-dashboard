@@ -5,7 +5,7 @@
     <a class="back-link" href="/training">{{ icon('back', 15, 2) }}Training</a>
     <div class="act-name-row">
       <span class="chip-icon xl">{{ icon(a.icon, 24) }}</span>
-      <div><p class="eyebrow">{{ a.type }} · {{ a.when }}{% if a.place %} · {{ a.place }}{% endif %}</p><h1>{{ a.name }}</h1></div>
+      <div><h1>{{ a.name }}</h1><p class="page-sub">{{ a.type }}, {{ a.when }}{% if a.place %}, {{ a.place }}{% endif %}</p></div>
     </div>
   </div>
   <nav class="act-nav" aria-label="Other activities">
@@ -104,7 +104,7 @@
 
 {% if a.strength %}
 <section class="card table-card" aria-labelledby="h-str">
-  <div class="card-head"><h2 id="h-str">Sets</h2>{% if a.strength.jefit %}<span class="muted small">From {{ a.strength.jefit.app }} · volume {{ a.strength.jefit.volume }} kg</span>{% endif %}</div>
+  <div class="card-head"><h2 id="h-str">Sets</h2>{% if a.strength.jefit %}<span class="muted small">From {{ a.strength.jefit.app }}, volume {{ a.strength.jefit.volume }} kg</span>{% endif %}</div>
   {% if a.strength.jefit %}
   <div class="table-wrap"><table>
     <thead><tr><th>Exercise</th><th class="num">Sets</th><th class="num">Volume, kg</th><th class="num">kcal</th></tr></thead>

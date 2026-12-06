@@ -1,0 +1,4 @@
+{# The chart data and scripts, for pages with charts. Chart.js is served from static/vendor, so nothing loads from outside. #}
+<script id="chart-data" type="application/json">{{ (charts or []) | tojson }}</script>
+<script src="/static/vendor/chart-4.4.1.umd.min.js"></script>
+<script src="/static/charts.js?v={{ v }}"></script>

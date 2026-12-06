@@ -27,13 +27,19 @@
     });
   }
 
-  function stop() { clearInterval(timer); timer = null; play.textContent = '▶ Play'; }
+  function word(playing) {
+    document.getElementById('tl-word').textContent = playing ? 'Pause' : 'Play';
+    play.querySelector('[data-when=playing]').hidden = !playing;
+    play.querySelector('[data-when=stopped]').hidden = playing;
+  }
+
+  function stop() { clearInterval(timer); timer = null; word(false); }
 
   slider.addEventListener('input', () => { stop(); show(+slider.value); });
   play.addEventListener('click', () => {
     if (timer) return stop();
     if (+slider.value >= frames.length - 1) slider.value = 0;
-    play.textContent = '❚❚ Pause';
+    word(true);
     show(+slider.value);
     timer = setInterval(() => {
       if (+slider.value >= frames.length - 1) return stop();

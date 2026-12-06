@@ -1,17 +1,15 @@
 {# Shared pieces: the readiness card (Today and Recovery) and the KPI card with its sparkline (Today and Movement). #}
 {% macro readiness_card(r, link=True) %}
-<section class="card ready" aria-labelledby="h-ready">
-  <div class="card-head">
-    <h2 id="h-ready">Readiness</h2>
-    {% if link %}<a class="more-link" href="/recovery">Recovery{{ icon('arrow', 14, 2) }}</a>{% else %}<span class="muted small">vs your own baselines</span>{% endif %}
-  </div>
+<section class="ready" aria-labelledby="h-ready">
   <div class="ready-main">
-    <svg class="ring" width="168" height="168" viewBox="0 0 168 168" role="img" aria-label="Readiness: {{ r.count }}">
-      {% for c in r.checks %}<path d="{{ c.path }}" class="seg st-{{ c.status }}"></path>{% endfor %}
-      <text x="84" y="83" text-anchor="middle" class="ring-word">{{ r.word }}</text>
-      <text x="84" y="104" text-anchor="middle" class="ring-sub">{{ r.count }}</text>
+    <svg class="ring" width="150" height="150" viewBox="0 0 168 168" role="img" aria-label="Readiness: {{ r.count }}">
+      {% for c in r.checks %}<path d="{{ c.path }}" class="seg st-{{ c.status }}" pathLength="1" style="--i: {{ loop.index0 }}"></path>{% endfor %}
+      <text x="84" y="90" text-anchor="middle" class="ring-word">{{ r.ok }}/{{ r.checks | length }}</text>
+      <text x="84" y="112" text-anchor="middle" class="ring-sub">normal</text>
     </svg>
     <div class="ready-text">
+      <div class="ready-top"><h2 id="h-ready">Readiness<span>, against your own baselines</span></h2>
+        {% if link %}<a class="more-link" href="/recovery{% if query %}?{{ query }}{% endif %}">Recovery{{ icon('arrow', 14, 2) }}</a>{% endif %}</div>
       <p class="verdict">{{ r.verdict }}</p>
       <p class="why">{{ r.text }}</p>
     </div>
