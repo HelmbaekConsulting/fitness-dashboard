@@ -47,9 +47,11 @@ def weekly(points, how='mean'):
 
 
 def first_day():
+    """The first day with data, for the "All" range. Days before 2000 are left out: a reading or log saved without a
+    date lands on 01/01/1970, and one such row would stretch every "All" chart back 50 empty years."""
     with db.connect() as con:
-        row = con.execute('SELECT MIN(d) AS d FROM (SELECT MIN(day) AS d FROM metrics UNION SELECT MIN(day) FROM activities '
-                          'UNION SELECT MIN(day) FROM sets)').fetchone()
+        row = con.execute("SELECT MIN(d) AS d FROM (SELECT MIN(day) AS d FROM metrics WHERE day >= '2000' UNION "
+                          "SELECT MIN(day) FROM activities WHERE day >= '2000' UNION SELECT MIN(day) FROM sets WHERE day >= '2000')").fetchone()
     return date.fromisoformat(row['d']) if row and row['d'] else date.today() - timedelta(days=90)
 
 
